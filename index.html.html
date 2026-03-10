@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🥚 Egg Tray Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --yolk: #F5A623;
+    --brown: #6B3F2A;
+    --cream: #FDF3DC;
+    --card-bg: rgba(255,255,255,0.88);
+    --shadow: 0 8px 32px rgba(107,63,42,0.13);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: linear-gradient(135deg, #FFF3CD 0%, #FFE0B2 50%, #FFF9C4 100%);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── BLOBS ── */
+  .bg-blob {
+    position: fixed; border-radius: 50%;
+    filter: blur(60px); opacity: 0.2;
+    animation: blobFloat 8s ease-in-out infinite alternate;
+    pointer-events: none; z-index: 0;
+  }
+  .bg-blob:nth-child(1){width:420px;height:420px;background:#F5A623;top:-80px;left:-80px;animation-delay:0s}
+  .bg-blob:nth-child(2){width:320px;height:320px;background:#FF7043;top:40%;right:-60px;animation-delay:2s}
+  .bg-blob:nth-child(3){width:260px;height:260px;background:#FFD600;bottom:-60px;left:30%;animation-delay:4s}
+  @keyframes blobFloat{0%{transform:translateY(0) scale(1)}100%{transform:translateY(28px) scale(1.07)}}
+
+  .container {
+    position: relative; z-index: 1;
+    max-width: 940px; margin: 0 auto;
+    padding: 28px 18px 70px;
+  }
+
+  /* ── HEADER ── */
+  header { text-align: center; margin-bottom: 30px; animation: fadeDown .7s cubic-bezier(.23,1,.32,1) both; }
+  @keyframes fadeDown{from{opacity:0;transform:translateY(-30px)}to{opacity:1;transform:translateY(0)}}
+  .logo { font-size: 3.2rem; display: inline-block; animation: wiggle 2.5s ease-in-out infinite; }
+  @keyframes wiggle{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+  h1 { font-family:'Fredoka One',cursive; font-size:2.7rem; color:var(--brown); letter-spacing:1px; text-shadow:2px 3px 0 rgba(245,166,35,.3); }
+  .subtitle { color:#a0633a; font-size:1.05rem; margin-top:4px; font-weight:600; }
+
+  @keyframes fadeUp{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:translateY(0)}}
+
+  /* ── SETUP CARD ── */
+  .setup-card {
+    background: var(--card-bg); border-radius: 24px;
+    box-shadow: var(--shadow); padding: 28px 28px 22px;
+    margin-bottom: 26px; border: 2.5px solid #FFD97D;
+    animation: fadeUp .7s .15s cubic-bezier(.23,1,.32,1) both;
+  }
+  .setup-top { display:flex; flex-wrap:wrap; gap:18px; align-items:flex-end; margin-bottom:22px; }
+  .setup-group { flex:1 1 160px; display:flex; flex-direction:column; gap:6px; }
+  .setup-group label { font-weight:800; color:var(--brown); font-size:.9rem; text-transform:uppercase; letter-spacing:.7px; }
+  .setup-group input {
+    padding:10px 14px; border-radius:12px; border:2px solid #FFD97D;
+    background:var(--cream); font-family:'Nunito',sans-serif;
+    font-size:1rem; font-weight:700; color:var(--brown); outline:none;
+    transition:border .2s,box-shadow .2s;
+  }
+  .setup-group input:focus { border-color:var(--yolk); box-shadow:0 0 0 3px rgba(245,166,35,.18); }
+
+  /* People builder inside setup */
+  .people-builder { border-top: 2px dashed #FFD97D; padding-top:18px; }
+  .people-builder-title { font-weight:800; color:var(--brown); font-size:.9rem; text-transform:uppercase; letter-spacing:.7px; margin-bottom:12px; }
+  .people-list { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:14px; }
+  .person-chip {
+    display:flex; align-items:center; gap:8px;
+    background:var(--cream); border:2px solid #FFD97D; border-radius:999px;
+    padding:6px 14px 6px 10px; font-weight:700; color:var(--brown);
+    animation: popIn .25s cubic-bezier(.23,1,.32,1) both;
+    transition: border-color .2s;
+  }
+  .person-chip .chip-dot { width:12px; height:12px; border-radius:50%; flex-shrink:0; }
+  .person-chip input {
+    border:none; background:transparent; font-family:'Nunito',sans-serif;
+    font-size:.95rem; font-weight:700; color:var(--brown); outline:none; width:90px;
+    padding:0;
+  }
+  .person-chip .chip-remove {
+    background:none; border:none; cursor:pointer; color:#c0806060;
+    font-size:1rem; line-height:1; padding:0; transition:color .2s;
+  }
+  .person-chip .chip-remove:hover { color:#e53935; }
+
+  .builder-actions { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+
+  .btn-add-person {
+    background:linear-gradient(135deg,#66BB6A,#43A047);
+    color:#fff; border:none; border-radius:999px;
+    padding:9px 20px; font-family:'Fredoka One',cursive;
+    font-size:1rem; cursor:pointer;
+    box-shadow:0 3px 12px rgba(67,160,71,.28);
+    transition:transform .15s,box-shadow .15s;
+    display:flex; align-items:center; gap:6px;
+  }
+  .btn-add-person:hover { transform:translateY(-2px) scale(1.04); box-shadow:0 6px 20px rgba(67,160,71,.36); }
+
+  .btn-primary {
+    background:linear-gradient(135deg,#F5A623,#FF7043);
+    color:#fff; border:none; border-radius:14px;
+    padding:12px 28px; font-family:'Fredoka One',cursive;
+    font-size:1.15rem; cursor:pointer;
+    box-shadow:0 4px 16px rgba(245,100,35,.28);
+    transition:transform .15s,box-shadow .15s; letter-spacing:.5px;
+  }
+  .btn-primary:hover { transform:translateY(-2px) scale(1.04); box-shadow:0 8px 24px rgba(245,100,35,.38); }
+  .btn-primary:active { transform:scale(.97); }
+
+  /* ── STATS ── */
+  .stats-row { display:flex; gap:14px; flex-wrap:wrap; margin-bottom:26px; animation:fadeUp .7s .25s cubic-bezier(.23,1,.32,1) both; }
+  .stat-card {
+    flex:1 1 140px; background:var(--card-bg); border-radius:20px;
+    box-shadow:var(--shadow); padding:16px 18px; border:2px solid #FFD97D;
+    text-align:center; transition:transform .2s;
+  }
+  .stat-card:hover { transform:translateY(-3px); }
+  .stat-icon { font-size:1.9rem; margin-bottom:3px; }
+  .stat-val { font-family:'Fredoka One',cursive; font-size:1.9rem; color:var(--brown); }
+  .stat-label { font-size:.78rem; color:#a07050; font-weight:700; text-transform:uppercase; letter-spacing:.5px; }
+
+  /* ── EGG TRAY ── */
+  .tray-section {
+    background:var(--card-bg); border-radius:24px; box-shadow:var(--shadow);
+    padding:24px; margin-bottom:26px; border:2.5px solid #FFD97D;
+    animation:fadeUp .7s .35s cubic-bezier(.23,1,.32,1) both;
+  }
+  .tray-section h2 { font-family:'Fredoka One',cursive; color:var(--brown); font-size:1.35rem; margin-bottom:14px; display:flex; align-items:center; gap:8px; }
+  .hint {
+    text-align:center; color:#b08060; font-size:.92rem; font-weight:600;
+    margin-bottom:16px; padding:9px 14px;
+    background:rgba(255,220,100,.25); border-radius:12px; border:1.5px dashed #FFD97D;
+    transition:background .4s;
+  }
+  .hint.shake { background:rgba(255,100,100,.18); }
+
+  .egg-grid { display:grid; grid-template-columns:repeat(6,1fr); gap:9px; }
+  @media(max-width:480px){ .egg-grid{grid-template-columns:repeat(5,1fr)} }
+
+  .egg-slot {
+    aspect-ratio:.72; display:flex; align-items:center; justify-content:center;
+    cursor:pointer; border-radius:50% 50% 50% 50% / 60% 60% 40% 40%;
+    transition:transform .2s,filter .2s; position:relative;
+    font-size:1.55rem; user-select:none;
+  }
+  .egg-slot:hover { transform:scale(1.13) translateY(-4px); filter:brightness(1.1); }
+  .egg-slot:active { transform:scale(.95); }
+  .egg-slot.available {
+    background:radial-gradient(ellipse at 38% 35%,#fffbe8 0%,#f5d97a 50%,#e8b831 100%);
+    box-shadow:0 4px 14px rgba(230,180,40,.3),inset 0 -3px 6px rgba(200,140,20,.15);
+  }
+  .egg-slot.taken {
+    background:radial-gradient(ellipse at 38% 35%,#e8e8e8 0%,#c0c0c0 60%,#9e9e9e 100%);
+    box-shadow:0 3px 8px rgba(0,0,0,.1);
+  }
+  .owner-dot {
+    position:absolute; bottom:5px; width:11px; height:11px;
+    border-radius:50%; border:2px solid #fff;
+  }
+  @keyframes eggPop{0%{transform:scale(1.13) translateY(-4px)}40%{transform:scale(.88) rotate(8deg)}70%{transform:scale(1.18) rotate(-5deg)}100%{transform:scale(1)}}
+  .egg-pop { animation:eggPop .38s cubic-bezier(.23,1,.32,1); }
+
+  /* ── PEOPLE SECTION ── */
+  .people-section { animation:fadeUp .7s .45s cubic-bezier(.23,1,.32,1) both; }
+  .people-header {
+    display:flex; align-items:center; justify-content:space-between;
+    flex-wrap:wrap; gap:10px; margin-bottom:16px;
+  }
+  .people-header h2 { font-family:'Fredoka One',cursive; color:var(--brown); font-size:1.35rem; display:flex; align-items:center; gap:8px; }
+
+  .btn-add-live {
+    background:linear-gradient(135deg,#66BB6A,#43A047);
+    color:#fff; border:none; border-radius:999px;
+    padding:8px 18px; font-family:'Fredoka One',cursive;
+    font-size:.95rem; cursor:pointer;
+    box-shadow:0 3px 12px rgba(67,160,71,.28);
+    transition:transform .15s; display:flex; align-items:center; gap:5px;
+  }
+  .btn-add-live:hover { transform:translateY(-2px) scale(1.04); }
+
+  .people-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(195px,1fr)); gap:14px; }
+
+  .person-card {
+    background:var(--card-bg); border-radius:22px; box-shadow:var(--shadow);
+    padding:18px 16px 14px; border:2.5px solid transparent;
+    transition:transform .2s,box-shadow .2s,border-color .2s;
+    cursor:pointer; position:relative; overflow:hidden;
+    animation:fadeUp .5s both;
+  }
+  .person-card::before {
+    content:''; position:absolute; top:0; left:0; right:0;
+    height:5px; border-radius:22px 22px 0 0;
+  }
+  .person-card.selected { transform:translateY(-4px) scale(1.03); }
+
+  .person-avatar { font-size:2.2rem; margin-bottom:5px; display:block; }
+
+  .person-name-input {
+    font-family:'Fredoka One',cursive; font-size:1.1rem; color:var(--brown);
+    border:none; background:transparent; border-bottom:2px dashed #FFD97D;
+    outline:none; width:calc(100% - 28px); margin-bottom:10px;
+    transition:border-color .2s; padding:2px 0;
+  }
+  .person-name-input:focus { border-color:var(--yolk); }
+
+  .person-eggs-bar { height:7px; border-radius:8px; background:#f0e0c0; margin-bottom:8px; overflow:hidden; }
+  .person-eggs-fill { height:100%; border-radius:8px; transition:width .5s cubic-bezier(.23,1,.32,1); }
+
+  .person-meta { display:flex; justify-content:space-between; align-items:center; font-size:.86rem; font-weight:700; color:#a07050; }
+  .person-egg-count { font-family:'Fredoka One',cursive; font-size:1.2rem; color:var(--brown); }
+  .person-cost { color:#e67e22; }
+
+  .selected-badge {
+    position:absolute; top:11px; right:36px;
+    background:var(--yolk); color:#fff; font-size:.68rem; font-weight:800;
+    border-radius:999px; padding:2px 8px; letter-spacing:.5px; text-transform:uppercase;
+    animation:popIn .25s cubic-bezier(.23,1,.32,1) both;
+  }
+  @keyframes popIn{from{transform:scale(.5);opacity:0}to{transform:scale(1);opacity:1}}
+
+  .btn-remove-person {
+    position:absolute; top:10px; right:10px;
+    background:none; border:none; cursor:pointer; font-size:1rem;
+    color:#cca080; transition:color .2s,transform .2s; line-height:1; padding:2px;
+  }
+  .btn-remove-person:hover { color:#e53935; transform:scale(1.2); }
+
+  /* ── LEGEND ── */
+  .legend {
+    display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px;
+    padding:10px 14px; background:var(--card-bg); border-radius:14px;
+    border:1.5px solid #FFD97D; box-shadow:var(--shadow);
+    animation:fadeUp .6s .4s both;
+  }
+  .legend-item { display:flex; align-items:center; gap:5px; font-size:.85rem; font-weight:700; color:var(--brown); }
+  .legend-dot { width:11px; height:11px; border-radius:50%; }
+
+  /* ── BOTTOM ACTIONS ── */
+  .bottom-actions { display:flex; justify-content:center; gap:14px; flex-wrap:wrap; margin-top:28px; animation:fadeUp .7s .55s cubic-bezier(.23,1,.32,1) both; }
+  .btn-danger {
+    background:linear-gradient(135deg,#ef5350,#c62828); color:#fff; border:none;
+    border-radius:14px; padding:11px 26px; font-family:'Fredoka One',cursive;
+    font-size:1rem; cursor:pointer; box-shadow:0 4px 14px rgba(200,40,40,.22);
+    transition:transform .15s;
+  }
+  .btn-danger:hover { transform:translateY(-2px) scale(1.04); }
+  .btn-danger:active { transform:scale(.97); }
+
+  /* ── TOAST ── */
+  .toast {
+    position:fixed; bottom:28px; left:50%;
+    transform:translateX(-50%) translateY(80px);
+    background:var(--brown); color:#fff; padding:11px 24px;
+    border-radius:999px; font-weight:700; font-size:.95rem; z-index:999;
+    box-shadow:0 6px 24px rgba(0,0,0,.18);
+    transition:transform .35s cubic-bezier(.23,1,.32,1),opacity .3s;
+    opacity:0; pointer-events:none;
+  }
+  .toast.show { transform:translateX(-50%) translateY(0); opacity:1; }
+</style>
+</head>
+<body>
+
+<div class="bg-blob"></div>
+<div class="bg-blob"></div>
+<div class="bg-blob"></div>
+
+<div class="container">
+
+  <header>
+    <div class="logo">🥚</div>
+    <h1>Egg Tray Tracker</h1>
+    <p class="subtitle">Track who's cracking the eggs 🍳</p>
+  </header>
+
+  <!-- ══ SETUP ══ -->
+  <div class="setup-card" id="setupCard">
+    <div class="setup-top">
+      <div class="setup-group">
+        <label>🧾 Total Tray Cost (₹)</label>
+        <input type="number" id="totalCost" placeholder="e.g. 180" min="0" step="1">
+      </div>
+      <div class="setup-group">
+        <label>🥚 Eggs in Tray</label>
+        <input type="number" id="totalEggs" placeholder="30" min="1" max="60" value="30">
+      </div>
+      <button class="btn-primary" onclick="initTray()">🚀 Start Tracking</button>
+    </div>
+
+    <div class="people-builder">
+      <div class="people-builder-title">👥 Who's sharing this tray?</div>
+      <div class="people-list" id="setupPeopleList"></div>
+      <div class="builder-actions">
+        <button class="btn-add-person" onclick="addSetupPerson()">➕ Add Person</button>
+        <span style="color:#a07050;font-size:.85rem;font-weight:600">Min 1 person</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ STATS ══ -->
+  <div class="stats-row" id="statsRow" style="display:none">
+    <div class="stat-card"><div class="stat-icon">🥚</div><div class="stat-val" id="statTotal">30</div><div class="stat-label">Total Eggs</div></div>
+    <div class="stat-card"><div class="stat-icon">✅</div><div class="stat-val" id="statTaken">0</div><div class="stat-label">Taken</div></div>
+    <div class="stat-card"><div class="stat-icon">🫙</div><div class="stat-val" id="statLeft">30</div><div class="stat-label">Remaining</div></div>
+    <div class="stat-card"><div class="stat-icon">💰</div><div class="stat-val" id="statPerEgg">₹0</div><div class="stat-label">Per Egg</div></div>
+  </div>
+
+  <!-- ══ EGG TRAY ══ -->
+  <div class="tray-section" id="traySection" style="display:none">
+    <h2>🥚 Egg Tray — Click to assign!</h2>
+    <div class="hint" id="hintBox">👆 Select a person below — then click an egg to assign it!</div>
+    <div class="egg-grid" id="eggGrid"></div>
+  </div>
+
+  <!-- ══ LEGEND ══ -->
+  <div class="legend" id="legendBar" style="display:none"></div>
+
+  <!-- ══ PEOPLE ══ -->
+  <div class="people-section" id="peopleSection" style="display:none">
+    <div class="people-header">
+      <h2>👥 Housemates</h2>
+      <button class="btn-add-live" onclick="addLivePerson()">➕ Add Person</button>
+    </div>
+    <div class="people-grid" id="peopleGrid"></div>
+  </div>
+
+  <!-- ══ BOTTOM ══ -->
+  <div class="bottom-actions" id="bottomActions" style="display:none">
+    <button class="btn-danger" onclick="confirmReset()">🔄 Reset Tray</button>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── PALETTE (auto-cycles for any number of people) ───────────────────────
+const PALETTE = [
+  {color:'#4CAF50', light:'rgba(76,175,80,.22)',  border:'rgba(76,175,80,.55)',  bar:'linear-gradient(90deg,#66BB6A,#4CAF50)'},
+  {color:'#1E88E5', light:'rgba(30,136,229,.2)',   border:'rgba(30,136,229,.55)', bar:'linear-gradient(90deg,#42A5F5,#1E88E5)'},
+  {color:'#8E24AA', light:'rgba(142,36,170,.2)',   border:'rgba(142,36,170,.55)',  bar:'linear-gradient(90deg,#AB47BC,#8E24AA)'},
+  {color:'#00897B', light:'rgba(0,137,123,.2)',    border:'rgba(0,137,123,.55)',   bar:'linear-gradient(90deg,#26A69A,#00897B)'},
+  {color:'#E53935', light:'rgba(229,57,53,.2)',    border:'rgba(229,57,53,.55)',   bar:'linear-gradient(90deg,#EF5350,#E53935)'},
+  {color:'#F57C00', light:'rgba(245,124,0,.2)',    border:'rgba(245,124,0,.55)',   bar:'linear-gradient(90deg,#FFA726,#F57C00)'},
+  {color:'#5E35B1', light:'rgba(94,53,177,.2)',    border:'rgba(94,53,177,.55)',   bar:'linear-gradient(90deg,#7E57C2,#5E35B1)'},
+  {color:'#00838F', light:'rgba(0,131,143,.2)',    border:'rgba(0,131,143,.55)',   bar:'linear-gradient(90deg,#26C6DA,#00838F)'},
+  {color:'#C62828', light:'rgba(198,40,40,.2)',    border:'rgba(198,40,40,.55)',   bar:'linear-gradient(90deg,#EF9A9A,#C62828)'},
+  {color:'#558B2F', light:'rgba(85,139,47,.2)',    border:'rgba(85,139,47,.55)',   bar:'linear-gradient(90deg,#9CCC65,#558B2F)'},
+];
+// '👩','🧕','🧓','👴','👧','👱'
+const AVATARS = ['🧑','🧔','🧒','👨'];
+function palette(i){ return PALETTE[i % PALETTE.length]; }
+function avatar(i) { return AVATARS[i % AVATARS.length]; }
+
+// ─── STATE ────────────────────────────────────────────────────────────────
+let state = {
+  totalCost: 0,
+  total: 30,
+  costPerEgg: 0,   // totalCost / 30  (price per single egg unit)
+  eggs: [],        // [{taken, owner}]
+  people: [],      // [{name, eggs:[]}]
+  selectedPerson: null,
+  setupNames: ['Person 1','Person 2','Person 3','Person 4'],
+};
+
+function costForEggs(count) {
+  // price = (totalCost / 30) * count
+  return state.costPerEgg * count;
+}
+
+function loadState() {
+  try { const s = localStorage.getItem('eggTracker3'); if(s) state = JSON.parse(s); } catch(e){}
+}
+function saveState() {
+  try { localStorage.setItem('eggTracker3', JSON.stringify(state)); } catch(e){}
+}
+
+// ─── SETUP PEOPLE BUILDER ─────────────────────────────────────────────────
+function renderSetupPeople() {
+  const list = document.getElementById('setupPeopleList');
+  list.innerHTML = '';
+  state.setupNames.forEach((name, i) => {
+    const chip = document.createElement('div');
+    chip.className = 'person-chip';
+    chip.style.animationDelay = (i*.06)+'s';
+    const p = palette(i);
+    chip.innerHTML = `
+      <span class="chip-dot" style="background:${p.color}"></span>
+      <input value="${name}" placeholder="Name" data-idx="${i}" />
+      ${state.setupNames.length > 1 ? `<button class="chip-remove" onclick="removeSetupPerson(${i})" title="Remove">✕</button>` : ''}
+    `;
+    chip.querySelector('input').addEventListener('input', e => {
+      state.setupNames[i] = e.target.value || `Person ${i+1}`;
+    });
+    list.appendChild(chip);
+  });
+}
+
+function addSetupPerson() {
+  state.setupNames.push(`Person ${state.setupNames.length + 1}`);
+  renderSetupPeople();
+}
+function removeSetupPerson(i) {
+  if (state.setupNames.length <= 1) return;
+  state.setupNames.splice(i, 1);
+  renderSetupPeople();
+  showToast('Person removed!');
+}
+
+// ─── INIT TRAY ────────────────────────────────────────────────────────────
+function initTray() {
+  const cost  = parseFloat(document.getElementById('totalCost').value) || 0;
+  const total = parseInt(document.getElementById('totalEggs').value)   || 30;
+  state.totalCost  = cost;
+  state.total      = total;
+  state.costPerEgg = cost / 30;          // always divide by 30
+  state.eggs       = Array.from({length: total}, () => ({taken:false, owner:null}));
+  state.people     = state.setupNames.map(n => ({name: n, eggs:[]}));
+  state.selectedPerson = null;
+  saveState();
+  render();
+  showToast('🎉 Tray ready! Select someone & tap an egg!');
+}
+
+// ─── RENDER ───────────────────────────────────────────────────────────────
+function render() {
+  ['statsRow','traySection','legendBar','peopleSection','bottomActions'].forEach(id =>
+    document.getElementById(id).style.display = id === 'statsRow' ? 'flex' : 'block');
+  document.getElementById('setupCard').style.display = 'none';
+  updateStats();
+  renderEggs();
+  renderLegend();
+  renderPeople();
+}
+
+function updateStats() {
+  const taken = state.eggs.filter(e => e.taken).length;
+  document.getElementById('statTotal').textContent  = state.total;
+  document.getElementById('statTaken').textContent  = taken;
+  document.getElementById('statLeft').textContent   = state.total - taken;
+  document.getElementById('statPerEgg').textContent = '₹' + state.costPerEgg.toFixed(2);
+}
+
+function renderEggs() {
+  const grid = document.getElementById('eggGrid');
+  grid.innerHTML = '';
+  state.eggs.forEach((egg, i) => {
+    const el = document.createElement('div');
+    el.className = 'egg-slot ' + (egg.taken ? 'taken' : 'available');
+    el.title = egg.taken ? `Taken by ${state.people[egg.owner].name}` : 'Available';
+    if (!egg.taken) {
+      el.textContent = '🥚';
+    } else {
+      const dot = document.createElement('span');
+      dot.className = 'owner-dot';
+      dot.style.background = palette(egg.owner).color;
+      el.appendChild(dot);
+    }
+    el.addEventListener('click', () => onEggClick(i, el));
+    grid.appendChild(el);
+  });
+}
+
+function renderLegend() {
+  const bar = document.getElementById('legendBar');
+  bar.innerHTML = '';
+  state.people.forEach((p, i) => {
+    const item = document.createElement('div');
+    item.className = 'legend-item';
+    item.innerHTML = `<span class="legend-dot" style="background:${palette(i).color}"></span>${p.name}`;
+    bar.appendChild(item);
+  });
+}
+
+function renderPeople() {
+  const grid = document.getElementById('peopleGrid');
+  grid.innerHTML = '';
+  state.people.forEach((p, i) => {
+    const eggCount  = p.eggs.length;
+    const cost      = costForEggs(eggCount).toFixed(2);
+    const pct       = state.total > 0 ? (eggCount / state.total * 100) : 0;
+    const isSelected = state.selectedPerson === i;
+    const pal        = palette(i);
+
+    const card = document.createElement('div');
+    card.className = 'person-card' + (isSelected ? ' selected' : '');
+    card.setAttribute('data-idx', i);
+    card.style.animationDelay = (i * .07) + 's';
+    card.style.setProperty('--person-color', pal.color);
+
+    // Dynamic inline styles for theming
+    card.style.borderColor = isSelected ? pal.color : pal.border;
+    card.style.boxShadow   = isSelected ? `0 8px 28px ${pal.light.replace('.2)','.45)')}` : '';
+
+    card.innerHTML = `
+      ${isSelected ? '<div class="selected-badge">Active</div>' : ''}
+      <button class="btn-remove-person" onclick="removeLivePerson(event,${i})" title="Remove">✕</button>
+      <span class="person-avatar">${avatar(i)}</span>
+      <input class="person-name-input" value="${p.name}" placeholder="Name" />
+      <div class="person-eggs-bar">
+        <div class="person-eggs-fill" style="width:${pct}%;background:${pal.bar}"></div>
+      </div>
+      <div class="person-meta">
+        <span>🥚 <span class="person-egg-count">${eggCount}</span> eggs</span>
+        <span class="person-cost">₹${cost}</span>
+      </div>
+    `;
+
+    // Colour stripe on top
+    card.style.setProperty('--stripe', pal.color);
+    const styleTag = document.createElement('style');
+    styleTag.textContent = `.person-card[data-idx="${i}"]::before { background:${pal.color}; }`;
+    document.head.appendChild(styleTag);
+
+    card.addEventListener('click', e => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON') return;
+      state.selectedPerson = (state.selectedPerson === i) ? null : i;
+      renderPeople();
+      if (state.selectedPerson !== null)
+        showToast(`${avatar(i)} ${state.people[i].name} selected — tap an egg!`);
+    });
+    card.querySelector('input').addEventListener('change', e => {
+      state.people[i].name = e.target.value || `Person ${i+1}`;
+      saveState(); renderLegend();
+    });
+
+    grid.appendChild(card);
+  });
+}
+
+// ─── EGG CLICK ────────────────────────────────────────────────────────────
+function onEggClick(idx, el) {
+  const egg = state.eggs[idx];
+  if (egg.taken) {
+    const owner = egg.owner;
+    state.people[owner].eggs = state.people[owner].eggs.filter(e => e !== idx);
+    egg.taken = false; egg.owner = null;
+    showToast('🥚 Egg returned to tray!');
+  } else {
+    if (state.selectedPerson === null) {
+      showToast('👆 Select a person first!');
+      const hint = document.getElementById('hintBox');
+      hint.classList.add('shake');
+      setTimeout(() => hint.classList.remove('shake'), 600);
+      return;
+    }
+    egg.taken = true; egg.owner = state.selectedPerson;
+    state.people[state.selectedPerson].eggs.push(idx);
+    showToast(`✅ ${state.people[state.selectedPerson].name} took an egg!`);
+  }
+  el.classList.add('egg-pop');
+  setTimeout(() => el.classList.remove('egg-pop'), 400);
+  saveState(); updateStats(); renderEggs(); renderPeople();
+}
+
+// ─── ADD / REMOVE LIVE PERSON ─────────────────────────────────────────────
+function addLivePerson() {
+  const i = state.people.length;
+  state.people.push({name: `Person ${i+1}`, eggs:[]});
+  saveState(); renderLegend(); renderPeople();
+  showToast(`➕ ${state.people[i].name} added!`);
+}
+
+function removeLivePerson(e, i) {
+  e.stopPropagation();
+  if (state.people.length <= 1) { showToast('Need at least 1 person!'); return; }
+  // Return their eggs to the tray
+  state.people[i].eggs.forEach(ei => {
+    state.eggs[ei].taken = false; state.eggs[ei].owner = null;
+  });
+  // Re-index owners above i
+  state.eggs.forEach(egg => { if (egg.owner !== null && egg.owner > i) egg.owner--; });
+  const name = state.people[i].name;
+  state.people.splice(i, 1);
+  if (state.selectedPerson === i) state.selectedPerson = null;
+  else if (state.selectedPerson !== null && state.selectedPerson > i) state.selectedPerson--;
+  saveState(); updateStats(); renderEggs(); renderLegend(); renderPeople();
+  showToast(`🗑️ ${name} removed — their eggs returned!`);
+}
+
+// ─── RESET ────────────────────────────────────────────────────────────────
+function confirmReset() {
+  if (confirm('Reset the whole tray? All assignments will be cleared! 🥚')) {
+    localStorage.removeItem('eggTracker3');
+    state = { totalCost:0, total:30, costPerEgg:0, eggs:[], people:[], selectedPerson:null, setupNames:['Person 1','Person 2','Person 3','Person 4'] };
+    ['statsRow','traySection','legendBar','peopleSection','bottomActions'].forEach(id =>
+      document.getElementById(id).style.display = 'none');
+    document.getElementById('setupCard').style.display = 'block';
+    renderSetupPeople();
+    showToast('🔄 Reset! Enter new tray details.');
+  }
+}
+
+// ─── TOAST ────────────────────────────────────────────────────────────────
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+// ─── BOOT ─────────────────────────────────────────────────────────────────
+loadState();
+if (state.eggs && state.eggs.length > 0) {
+  render();
+} else {
+  if (!state.setupNames) state.setupNames = ['Person 1','Person 2','Person 3','Person 4'];
+  renderSetupPeople();
+}
+</script>
+</body>
+</html>
